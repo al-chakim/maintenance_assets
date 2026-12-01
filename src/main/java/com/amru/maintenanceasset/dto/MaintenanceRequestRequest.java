@@ -79,4 +79,7 @@ public class MaintenanceRequestRequest {
         this.priority = priority;
     }
 
+    public String getPriority() {
+        return priority;
+    }
 }

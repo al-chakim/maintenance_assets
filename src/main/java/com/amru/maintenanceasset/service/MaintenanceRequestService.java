@@ -5,11 +5,20 @@ import com.amru.maintenanceasset.repository.MaintenanceHistoryRepository;
 import com.amru.maintenanceasset.repository.AssetRepository;
 import com.amru.maintenanceasset.repository.UserRepository;
 import com.amru.maintenanceasset.entity.MaintenanceRequest;
+import com.amru.maintenanceasset.entity.Asset;
+import com.amru.maintenanceasset.entity.User;
+import com.amru.maintenanceasset.entity.MaintenanceHistory;
 import com.amru.maintenanceasset.dto.MaintenanceRequestResponse;
+import com.amru.maintenanceasset.dto.MaintenanceRequestRequest;
 import com.amru.maintenanceasset.exception.ResourceNotFoundException;
+import com.amru.maintenanceasset.exception.BusinessRuleException;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
+
+import java.time.OffsetDateTime;
 
 import java.util.List;
 
@@ -52,6 +61,87 @@ public class MaintenanceRequestService {
         }
 
         return mapToResponse(request);
+
+    }
+
+    // create new data
+    @Transactional
+    public MaintenanceRequestResponse createRequest(
+            MaintenanceRequestRequest request
+    ) {
+
+        // 1. validate duplicate request code
+        if (maintenanceRequestRepository.findByRequestCode(
+                request.getRequestCode().trim()) != null){
+            throw new BadRequestException(
+                    "Request code already exist"
+            );
+        }
+
+        // 2.  validate asset
+        Asset asset = assetRepository.findById(request.getAssetId());
+
+        if (asset == null) {
+
+            throw new ResourceNotFoundException(
+                    "Asset not found Id: " + request.getAssetId()
+            );
+
+        }
+
+        // 3. validate requester
+        User requester = userRepository.findById(request.getRequestedBy());
+
+        if (requester == null) {
+
+            throw new ResourceNotFoundException(
+                    "User not found with Id: " + request.getRequestedBy()
+            );
+
+        }
+
+        if (!Boolean.TRUE.equals(requester.getIsActive())){
+
+            throw new BusinessRuleException(
+                    "Inactive user cannot create maintenance asset"
+            );
+
+        }
+
+        // 4. create maintenance request entity
+        OffsetDateTime now = OffsetDateTime.now();
+
+        MaintenanceRequest maintenanceRequest = new MaintenanceRequest();
+
+        maintenanceRequest.setRequestCode(request.getRequestCode().trim());
+        maintenanceRequest.setAsset(asset);
+        maintenanceRequest.setRequestedBy(requester);
+        maintenanceRequest.setTitle(request.getTitle().trim());
+        maintenanceRequest.setDescription(request.getDescription().trim());
+        maintenanceRequest.setPriority(request.getPriority().trim().toUpperCase());
+
+        maintenanceRequest.setStatus("PENDING");
+        maintenanceRequest.setRequestedAt(now);
+        maintenanceRequest.setCreatedAt(now);
+        maintenanceRequest.setUpdatedAt(now);
+
+        // 5. save maintenance request
+        maintenanceRequestRepository.persist(maintenanceRequest);
+
+        // 6.  create initial maintenance history
+        MaintenanceHistory history = new MaintenanceHistory();
+
+        history.setMaintenance(maintenanceRequest);
+        history.setChangedBy(requester);
+        history.setOldStatus(null);
+        history.setNewStatus("PENDING");
+        history.setNote("Maintenance request created");
+        history.setCreatedAt(now);
+
+        maintenanceHistoryRepository.persist(history);
+
+        // return response DTO?
+        return mapToResponse(maintenanceRequest);
 
     }
 
