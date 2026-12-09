@@ -20,7 +20,7 @@ public class MaintenanceRequest {
     private Asset asset;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "requested_id", nullable = false)
+    @JoinColumn(name = "requested_by", nullable = false)
     private User requestedBy;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = true)

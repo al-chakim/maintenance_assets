@@ -74,7 +74,7 @@ public class MaintenanceRequestService {
         // 1. validate duplicate request code
         if (maintenanceRequestRepository.findByRequestCode(
                 request.getRequestCode().trim()) != null){
-            throw new BadRequestException(
+            throw new BusinessRuleException(
                     "Request code already exist"
             );
         }
@@ -138,7 +138,7 @@ public class MaintenanceRequestService {
 
         String priority = request.getPriority()
                 .trim()
-                .toLowerCase();
+                .toUpperCase();
 
         validatePriority(priority);
 
