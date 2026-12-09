@@ -98,6 +98,14 @@ public class MaintenanceRequestService {
 
         }
 
+        if (maintenanceRequestRepository.existsActiveRequestByAssetId(asset.getId())) {
+
+            throw new BusinessRuleException(
+                    "Asset already has an active maintenance request"
+            );
+
+        }
+
         // 3. validate requester
         User requester = userRepository.findById(request.getRequestedBy());
 
@@ -136,7 +144,7 @@ public class MaintenanceRequestService {
 
         maintenanceRequest.setPriority(priority);
 
-        maintenanceRequest.setStatus("PENDING");
+        maintenanceRequest.setStatus("REQUESTED");
         maintenanceRequest.setRequestedAt(now);
         maintenanceRequest.setCreatedAt(now);
         maintenanceRequest.setUpdatedAt(now);
@@ -150,7 +158,7 @@ public class MaintenanceRequestService {
         history.setMaintenance(maintenanceRequest);
         history.setChangedBy(requester);
         history.setOldStatus(null);
-        history.setNewStatus("PENDING");
+        history.setNewStatus("REQUESTED");
         history.setNote("Maintenance request created");
         history.setCreatedAt(now);
 

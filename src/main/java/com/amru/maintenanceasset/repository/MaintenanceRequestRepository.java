@@ -30,4 +30,15 @@ public class MaintenanceRequestRepository implements PanacheRepository<Maintenan
 
     }
 
+    // count active status
+    public boolean existsActiveRequestByAssetId(Long assetId) {
+
+        return count(
+                "asset.id = ?1 and status in " +
+                "('REQUESTED', 'ASSIGNED', 'APPROVED', 'IN_PROGRESS')",
+                assetId
+        ) > 0;
+
+    }
+
 }
