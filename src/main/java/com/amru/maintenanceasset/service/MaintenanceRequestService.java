@@ -21,6 +21,7 @@ import jakarta.ws.rs.BadRequestException;
 import java.time.OffsetDateTime;
 
 import java.util.List;
+import java.util.Set;
 
 @ApplicationScoped
 public class MaintenanceRequestService {
@@ -89,6 +90,14 @@ public class MaintenanceRequestService {
 
         }
 
+        if ("RETIRED".equalsIgnoreCase(asset.getStatus())) {
+
+            throw new BusinessRuleException(
+                    "Cannot create maintenance request for retired asset"
+            );
+
+        }
+
         // 3. validate requester
         User requester = userRepository.findById(request.getRequestedBy());
 
@@ -118,7 +127,14 @@ public class MaintenanceRequestService {
         maintenanceRequest.setRequestedBy(requester);
         maintenanceRequest.setTitle(request.getTitle().trim());
         maintenanceRequest.setDescription(request.getDescription().trim());
-        maintenanceRequest.setPriority(request.getPriority().trim().toUpperCase());
+
+        String priority = request.getPriority()
+                .trim()
+                .toLowerCase();
+
+        validatePriority(priority);
+
+        maintenanceRequest.setPriority(priority);
 
         maintenanceRequest.setStatus("PENDING");
         maintenanceRequest.setRequestedAt(now);
@@ -182,6 +198,28 @@ public class MaintenanceRequestService {
         response.setResolutionNote(request.getResolutionNote());
 
         return response;
+
+    }
+
+    // method validate priority
+    private void validatePriority(String priority) {
+
+        Set<String> allowedPriorities = Set.of(
+
+                "LOW",
+                "MEDIUM",
+                "HIGH",
+                "URGENT"
+
+        );
+
+        if (!allowedPriorities.contains(priority)) {
+
+            throw new BusinessRuleException(
+                    "Invalid maintenance priority: " + priority
+            );
+
+        }
 
     }
 
