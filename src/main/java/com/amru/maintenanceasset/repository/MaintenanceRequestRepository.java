@@ -34,10 +34,16 @@ public class MaintenanceRequestRepository implements PanacheRepository<Maintenan
     public boolean existsActiveRequestByAssetId(Long assetId) {
 
         return count(
-                "asset.id = ?1 and status in " +
-                "('REQUESTED', 'ASSIGNED', 'APPROVED', 'IN_PROGRESS')",
+                "asset.id = ?1 and status in ('REQUESTED', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS')",
                 assetId
         ) > 0;
+
+    }
+
+    // find to assign technician
+    public List<MaintenanceRequest> findByAssignedToId(Long userId) {
+
+        return find("assignedTo.id", userId).list();
 
     }
 

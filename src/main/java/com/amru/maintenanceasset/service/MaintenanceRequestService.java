@@ -82,6 +82,7 @@ public class MaintenanceRequestService {
         // 2.  validate asset
         Asset asset = assetRepository.findById(request.getAssetId());
 
+        // check asset not null
         if (asset == null) {
 
             throw new ResourceNotFoundException(
@@ -90,6 +91,7 @@ public class MaintenanceRequestService {
 
         }
 
+        // check asset retired status
         if ("RETIRED".equalsIgnoreCase(asset.getStatus())) {
 
             throw new BusinessRuleException(
@@ -98,6 +100,7 @@ public class MaintenanceRequestService {
 
         }
 
+        // check request maintenance active
         if (maintenanceRequestRepository.existsActiveRequestByAssetId(asset.getId())) {
 
             throw new BusinessRuleException(
