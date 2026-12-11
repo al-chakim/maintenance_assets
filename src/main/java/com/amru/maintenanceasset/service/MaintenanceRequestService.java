@@ -10,13 +10,13 @@ import com.amru.maintenanceasset.entity.User;
 import com.amru.maintenanceasset.entity.MaintenanceHistory;
 import com.amru.maintenanceasset.dto.MaintenanceRequestResponse;
 import com.amru.maintenanceasset.dto.MaintenanceRequestRequest;
+import com.amru.maintenanceasset.dto.MaintenanceRequestAssignRequest;
 import com.amru.maintenanceasset.exception.ResourceNotFoundException;
 import com.amru.maintenanceasset.exception.BusinessRuleException;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.BadRequestException;
 
 import java.time.OffsetDateTime;
 
@@ -167,12 +167,81 @@ public class MaintenanceRequestService {
 
         maintenanceHistoryRepository.persist(history);
 
-        // return response DTO?
+        // return response DTO
         return mapToResponse(maintenanceRequest);
 
     }
 
-    // mapper respone
+    // assign technician
+    @Transactional
+    public MaintenanceRequestResponse assignTechnician(
+            Long requestId,
+            MaintenanceRequestAssignRequest assignRequest
+    ) {
+
+        // 1. validate maintenance request
+        MaintenanceRequest request = maintenanceRequestRepository.findById(requestId);
+
+        if (request == null) {
+
+            throw new ResourceNotFoundException(
+                    "Maintenance request not found with ID: " + requestId
+            );
+
+        }
+
+        // 2. validate user technician
+        User technician = userRepository.findById(
+                assignRequest.getTechnicianId()
+        );
+
+        if (technician == null) {
+
+            throw new ResourceNotFoundException(
+                    "Technician not found with ID: " + assignRequest.getTechnicianId()
+            );
+
+        }
+
+        // 3. validate user technician active status
+        if (!Boolean.TRUE.equals(technician.getIsActive())) {
+
+            throw new BusinessRuleException(
+                    "Inactive user cannot be assigned as technician"
+            );
+
+        }
+
+        // 4. validate technician role
+        if (technician.getRole() == null || !"TECHNICIAN".equals(technician.getRole().getName())) {
+
+            throw new BusinessRuleException(
+                    "Assigned user must be have TECHNICIAN role"
+            );
+
+        }
+
+        // 5. validate maintenance request status
+        if (!"APPROVED".equals(request.getStatus())) {
+
+            throw new BusinessRuleException(
+                    "Only APPROVED maintenance request can be assigned"
+            );
+
+        }
+
+        // 6. assign technician
+        OffsetDateTime now = OffsetDateTime.now();
+
+        request.setAssignedTo(technician);
+        request.setStatus("ASSIGNED");
+        request.setUpdatedAt(now);
+
+        return mapToResponse(request);
+
+    }
+
+    // mapper response
     private MaintenanceRequestResponse mapToResponse(
             MaintenanceRequest request
     ) {
