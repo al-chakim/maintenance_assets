@@ -2,14 +2,12 @@ package com.amru.maintenanceasset.resource;
 
 import com.amru.maintenanceasset.dto.MaintenanceRequestRequest;
 import com.amru.maintenanceasset.dto.MaintenanceRequestResponse;
+import com.amru.maintenanceasset.dto.MaintenanceRequestAssignRequest;
 import com.amru.maintenanceasset.service.MaintenanceRequestService;
 
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
-import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -30,6 +28,20 @@ public class MaintenanceRequestResource {
         return Response.status(Response.Status.CREATED)
                 .entity(response)
                 .build();
+
+    }
+
+    // method for assignment
+    @PUT
+    @Path("/{id}/assign")
+    public Response assignTechnician(
+            @PathParam("id") Long id,
+            @Valid MaintenanceRequestAssignRequest request
+    ) {
+
+        MaintenanceRequestResponse response = maintenanceRequestService.assignTechnician(id, request);
+
+        return Response.ok(response).build();
 
     }
 
