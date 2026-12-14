@@ -11,6 +11,8 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import java.util.List;
+
 @Path("/api/maintenance-requests")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -18,6 +20,27 @@ public class MaintenanceRequestResource {
 
     @Inject
     MaintenanceRequestService maintenanceRequestService;
+
+    // method for get all data
+    @GET
+    public Response getAllRequest() {
+
+        List<MaintenanceRequestResponse> response = maintenanceRequestService.getAllRequest();
+
+        return Response.ok(response).build();
+
+    }
+
+    // method for get by id
+    @GET
+    @Path("/{id}")
+    public Response getRequestById(@PathParam("id") Long id) {
+
+        MaintenanceRequestResponse response = maintenanceRequestService.getRequestById(id);
+
+        return Response.ok(response).build();
+
+    }
 
     // method for create new data
     @POST
