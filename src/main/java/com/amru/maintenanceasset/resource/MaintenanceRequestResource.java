@@ -3,6 +3,7 @@ package com.amru.maintenanceasset.resource;
 import com.amru.maintenanceasset.dto.MaintenanceRequestRequest;
 import com.amru.maintenanceasset.dto.MaintenanceRequestResponse;
 import com.amru.maintenanceasset.dto.MaintenanceRequestAssignRequest;
+import com.amru.maintenanceasset.dto.MaintenanceRequestStatusUpdateRequest;
 import com.amru.maintenanceasset.service.MaintenanceRequestService;
 
 import jakarta.inject.Inject;
@@ -63,6 +64,20 @@ public class MaintenanceRequestResource {
     ) {
 
         MaintenanceRequestResponse response = maintenanceRequestService.assignTechnician(id, request);
+
+        return Response.ok(response).build();
+
+    }
+
+    // method update request status
+    @PATCH
+    @Path("/{id}/status")
+    public Response updateRequestStatus(
+            @PathParam("id") Long id,
+            @Valid MaintenanceRequestStatusUpdateRequest request
+    ) {
+
+        MaintenanceRequestResponse response = maintenanceRequestService.updateRequestStatus(id, request);
 
         return Response.ok(response).build();
 
