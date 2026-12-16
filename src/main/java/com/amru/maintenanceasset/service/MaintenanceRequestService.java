@@ -10,6 +10,7 @@ import com.amru.maintenanceasset.entity.User;
 import com.amru.maintenanceasset.entity.MaintenanceHistory;
 import com.amru.maintenanceasset.dto.MaintenanceRequestResponse;
 import com.amru.maintenanceasset.dto.MaintenanceRequestRequest;
+import com.amru.maintenanceasset.dto.MaintenanceRequestStatusUpdateRequest;
 import com.amru.maintenanceasset.dto.MaintenanceRequestAssignRequest;
 import com.amru.maintenanceasset.exception.ResourceNotFoundException;
 import com.amru.maintenanceasset.exception.BusinessRuleException;
@@ -241,6 +242,95 @@ public class MaintenanceRequestService {
 
     }
 
+    // update request status
+    @Transactional
+    public MaintenanceRequestResponse updateRequestStatus(
+            Long requestId,
+            MaintenanceRequestStatusUpdateRequest statusRequest
+    ) {
+
+        // 1. validate maintenance request
+        MaintenanceRequest request = maintenanceRequestRepository.findById(requestId);
+
+        if (request == null) {
+
+            throw new ResourceNotFoundException(
+                    "Maintenance request not found with ID: " + requestId
+            );
+
+        }
+
+        // 2. validate user who changes the status
+        User changeBy = userRepository.findById(
+                statusRequest.getChangeBy()
+        );
+
+        if (changeBy == null) {
+
+            throw new ResourceNotFoundException(
+                    "User not found with ID: " + statusRequest.getChangeBy()
+            );
+
+        }
+
+        if (!Boolean.TRUE.equals(changeBy.getIsActive())) {
+
+            throw new BusinessRuleException(
+                    "Inactive user cannot update maintenance request status"
+            );
+
+        }
+
+        // 3. normalize new status
+        String newStatus = statusRequest.getStatus()
+                .trim()
+                .toUpperCase();
+
+        String oldStatus = request.getStatus();
+
+        // 4. validate status transition
+        if (!isValidateStatusTransition(oldStatus, newStatus)) {
+
+            throw new BusinessRuleException(
+                    "Invalid maintenance status transition: " + oldStatus + " -> " + newStatus
+            );
+
+        }
+
+        // 5. update maintenance request
+        OffsetDateTime now = OffsetDateTime.now();
+
+        request.setStatus(newStatus);
+        request.setUpdatedAt(now);
+
+        if ("IN_PROGRESS".equals(newStatus)) {
+
+            request.setUpdatedAt(now);
+
+        }
+
+        if ("COMPRETED".equals(newStatus)) {
+
+            request.setCompletedAt(now);
+
+        }
+
+        // 6. create maintenance history
+        MaintenanceHistory history = new MaintenanceHistory();
+
+        history.setMaintenance(request);
+        history.setChangedBy(changeBy);
+        history.setOldStatus(oldStatus);
+        history.setNewStatus(newStatus);
+        history.setNote(statusRequest.getNote());
+        history.setCreatedAt(now);
+
+        maintenanceHistoryRepository.persist(history);
+
+        // 7. return response
+        return mapToResponse(request);
+    }
+
     // mapper response
     private MaintenanceRequestResponse mapToResponse(
             MaintenanceRequest request
@@ -300,6 +390,30 @@ public class MaintenanceRequestService {
             );
 
         }
+
+    }
+
+    // validate transition status
+    private boolean isValidateStatusTransition(
+            String oldStatus,
+            String newStatus
+    ) {
+
+        return switch (oldStatus) {
+
+            case "REQUESTED" -> "APPROVED".equals(newStatus)
+                    || "CANCELLED".equals(newStatus);
+
+            case "APPROVED" -> "CANCELLED".equals(newStatus);
+
+            case "ASSIGNED" -> "IN_PROGRESS".equals(newStatus);
+
+            case "IN_PROGRESS" -> "COMPLETED".equals(newStatus)
+                    || "CANCELLED".equals(newStatus);
+
+            default -> false;
+
+        };
 
     }
 
