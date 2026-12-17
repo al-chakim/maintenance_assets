@@ -12,8 +12,10 @@ public class MaintenanceHistoryRepository implements PanacheRepository<Maintenan
     // find history by maintenance request id
     public List<MaintenanceHistory> findByMaintenanceId(Long maintenanceId) {
 
-        return find("maintenance.id", maintenanceId)
-                .list();
+        return find(
+                "maintenance.id = ?1 order by createdAt asc",
+                maintenanceId
+        ).list();
 
     }
 

@@ -12,6 +12,7 @@ import com.amru.maintenanceasset.dto.MaintenanceRequestResponse;
 import com.amru.maintenanceasset.dto.MaintenanceRequestRequest;
 import com.amru.maintenanceasset.dto.MaintenanceRequestStatusUpdateRequest;
 import com.amru.maintenanceasset.dto.MaintenanceRequestAssignRequest;
+import com.amru.maintenanceasset.dto.MaintenanceHistoryResponse;
 import com.amru.maintenanceasset.exception.ResourceNotFoundException;
 import com.amru.maintenanceasset.exception.BusinessRuleException;
 
@@ -20,9 +21,10 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.time.OffsetDateTime;
-
+import java.util.stream.Collector;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class MaintenanceRequestService {
@@ -329,6 +331,42 @@ public class MaintenanceRequestService {
 
         // 7. return response
         return mapToResponse(request);
+    }
+
+    // get request history maintenance request
+    @Transactional
+    public List<MaintenanceHistoryResponse> getRequestHistory(Long requestId) {
+
+        MaintenanceRequest request = maintenanceRequestRepository.findById(requestId);
+
+        if (request == null) {
+
+            throw new ResourceNotFoundException(
+                    "Maintenance request not found with ID " + requestId
+            );
+
+        }
+
+        return maintenanceHistoryRepository
+                .findByMaintenanceId(requestId)
+                .stream()
+                .map(history -> {
+
+                    MaintenanceHistoryResponse response = new MaintenanceHistoryResponse();
+
+                    response.setId(history.getId());
+                    response.setMaintenanceId(history.getMaintenance().getId());
+                    response.setOldStatus(history.getOldStatus());
+                    response.setNewStatus(history.getNewStatus());
+                    response.setChangeBy(history.getChangedBy().getId());
+                    response.setChangeByName(history.getChangedBy().getName());
+                    response.setNote(history.getNote());
+                    response.setCreatedAt(history.getCreatedAt());
+
+                    return response;
+
+                }).collect(Collectors.toList());
+
     }
 
     // mapper response
