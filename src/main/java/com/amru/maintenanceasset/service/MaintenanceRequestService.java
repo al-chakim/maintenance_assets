@@ -367,6 +367,9 @@ public class MaintenanceRequestService {
         response.setCost(request.getCost());
         response.setResolutionNote(request.getResolutionNote());
 
+        response.setCreatedAt(request.getCreatedAt());
+        response.setUpdatedAt(request.getUpdatedAt());
+
         return response;
 
     }
