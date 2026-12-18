@@ -1,9 +1,6 @@
 package com.amru.maintenanceasset.resource;
 
-import com.amru.maintenanceasset.dto.MaintenanceRequestRequest;
-import com.amru.maintenanceasset.dto.MaintenanceRequestResponse;
-import com.amru.maintenanceasset.dto.MaintenanceRequestAssignRequest;
-import com.amru.maintenanceasset.dto.MaintenanceRequestStatusUpdateRequest;
+import com.amru.maintenanceasset.dto.*;
 import com.amru.maintenanceasset.service.MaintenanceRequestService;
 
 import jakarta.inject.Inject;
@@ -38,6 +35,17 @@ public class MaintenanceRequestResource {
     public Response getRequestById(@PathParam("id") Long id) {
 
         MaintenanceRequestResponse response = maintenanceRequestService.getRequestById(id);
+
+        return Response.ok(response).build();
+
+    }
+
+    // method for get history maintenance
+    @GET
+    @Path("/{id}/history")
+    public Response getRequestHistory(@PathParam("id") Long id) {
+
+        List<MaintenanceHistoryResponse> response = maintenanceRequestService.getRequestHistory(id);
 
         return Response.ok(response).build();
 
